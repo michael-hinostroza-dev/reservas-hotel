@@ -58,6 +58,8 @@ class Reserva(models.Model):
     estado = models.CharField(max_length=12, choices=ESTADOS, default="pendiente")
     creada_en = models.DateTimeField(auto_now_add=True)
     personas = models.PositiveIntegerField(default=1)
+    # Lista de acompañantes del titular: nombre, apellido y documento
+    acompanantes = models.JSONField(default=list, blank=True)
     # Precio por noche al momento de reservar: no cambia si sube la tarifa
     precio_noche = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True, editable=False

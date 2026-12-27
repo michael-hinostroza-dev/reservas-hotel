@@ -27,7 +27,14 @@ class HuespedSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class AcompananteSerializer(serializers.Serializer):
+    nombre = serializers.CharField(max_length=100)
+    apellido = serializers.CharField(max_length=100)
+    documento = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
+
 class ReservaSerializer(serializers.ModelSerializer):
+    acompanantes = AcompananteSerializer(many=True, required=False)
     noches = serializers.SerializerMethodField(read_only=True)
     total_estimado = serializers.SerializerMethodField(read_only=True)
 
@@ -94,6 +101,11 @@ class ReservaSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"personas": f"Esta habitación admite de 1 a {habitacion.capacidad}."}
                 )
+        acompanantes = datos.get("acompanantes", getattr(self.instance, "acompanantes", []))
+        if ("acompanantes" in datos or "personas" in datos) and len(acompanantes) > personas - 1:
+            raise serializers.ValidationError(
+                "Hay más acompañantes que personas en la reserva."
+            )
         # Si cambia de habitación, se toma la tarifa de la nueva
         if cambia_habitacion:
             datos["precio_noche"] = habitacion.precio_noche

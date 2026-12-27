@@ -6,6 +6,7 @@ const VACIO = {
   habitacion: "",
   huesped: "",
   personas: 1,
+  acompanantes: [],
   fecha_entrada: "",
   fecha_salida: "",
   estado: "pendiente",
@@ -72,6 +73,24 @@ export default function Reservas({ esAdmin }) {
     [habitaciones.datos, form.habitacion]
   );
 
+  // Un bloque de datos por cada persona además del titular
+  const extras = Math.max(
+    0,
+    Math.min(Number(form.personas) || 1, habitacionSeleccionada?.capacidad ?? 1) - 1
+  );
+  const acompanantes = Array.from(
+    { length: extras },
+    (_, i) => form.acompanantes[i] ?? { nombre: "", apellido: "", documento: "" }
+  );
+
+  function cambiarAcompanante(i, campo, valor) {
+    setForm((prev) => {
+      const lista = [...prev.acompanantes];
+      lista[i] = { nombre: "", apellido: "", documento: "", ...lista[i], [campo]: valor };
+      return { ...prev, acompanantes: lista };
+    });
+  }
+
   const noches = useMemo(
     () => calcularNoches(form.fecha_entrada, form.fecha_salida),
     [form.fecha_entrada, form.fecha_salida]
@@ -112,6 +131,7 @@ export default function Reservas({ esAdmin }) {
       habitacion: Number(form.habitacion),
       huesped: Number(form.huesped),
       personas: Number(form.personas),
+      acompanantes,
       fecha_entrada: form.fecha_entrada,
       fecha_salida: form.fecha_salida,
       estado: form.estado,
@@ -136,6 +156,7 @@ export default function Reservas({ esAdmin }) {
       habitacion: r.habitacion,
       huesped: r.huesped,
       personas: r.personas,
+      acompanantes: r.acompanantes ?? [],
       fecha_entrada: r.fecha_entrada,
       fecha_salida: r.fecha_salida,
       estado: r.estado || "pendiente",
@@ -236,6 +257,24 @@ export default function Reservas({ esAdmin }) {
           />
         </label>
 
+        {acompanantes.map((a, i) => (
+          <fieldset key={i} style={{ flexBasis: "100%", display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <legend>Acompañante {i + 1}</legend>
+            <label>
+              Nombre
+              <input value={a.nombre} onChange={(e) => cambiarAcompanante(i, "nombre", e.target.value)} required />
+            </label>
+            <label>
+              Apellido
+              <input value={a.apellido} onChange={(e) => cambiarAcompanante(i, "apellido", e.target.value)} required />
+            </label>
+            <label>
+              Documento
+              <input placeholder="DNI (opcional)" value={a.documento ?? ""} onChange={(e) => cambiarAcompanante(i, "documento", e.target.value)} />
+            </label>
+          </fieldset>
+        ))}
+
         <label>
           Entrada
           <input
@@ -335,7 +374,12 @@ export default function Reservas({ esAdmin }) {
                     <td>{r.id}</td>
                     <td>{nombreHabitacion(r.habitacion)}</td>
                     <td>{nombreHuesped(r.huesped)}</td>
-                    <td>{r.personas}</td>
+                    <td>
+                      {r.personas}
+                      {r.acompanantes?.map((a, i) => (
+                        <div key={i}>+ {a.nombre} {a.apellido}</div>
+                      ))}
+                    </td>
                     <td>{r.fecha_entrada}</td>
                     <td>{r.fecha_salida}</td>
                     <td>{n}</td>

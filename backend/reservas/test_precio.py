@@ -22,6 +22,15 @@ class PrecioYPersonasTests(APITestCase):
             "fecha_salida": hoy + timedelta(days=2),
         }, format="json")
 
+    def test_guarda_acompanantes_sin_pasar_el_numero(self):
+        respuesta = self.reservar(2)
+        url = f"/api/reservas/{respuesta.data['id']}/"
+        maria = {"nombre": "Maria", "apellido": "Quinto"}
+        bien = self.client.patch(url, {"acompanantes": [maria]}, format="json")
+        self.assertEqual(bien.data["acompanantes"][0]["nombre"], "Maria")
+        mal = self.client.patch(url, {"acompanantes": [maria, maria]}, format="json")
+        self.assertEqual(mal.status_code, 400)
+
     def test_no_supera_la_capacidad(self):
         self.assertEqual(self.reservar(3).status_code, 400)
         self.assertEqual(self.reservar(0).status_code, 400)
