@@ -5,6 +5,7 @@ import useLista from "../useLista.js";
 const VACIO = {
   habitacion: "",
   huesped: "",
+  personas: 1,
   fecha_entrada: "",
   fecha_salida: "",
   estado: "pendiente",
@@ -76,10 +77,16 @@ export default function Reservas({ esAdmin }) {
     [form.fecha_entrada, form.fecha_salida]
   );
 
+  // Al editar sin cambiar de habitación se respeta el precio guardado
+  const tarifa =
+    editando && String(editando.habitacion) === String(form.habitacion)
+      ? editando.precio_noche
+      : habitacionSeleccionada?.precio_noche;
+
   const totalEstimado = useMemo(() => {
     if (!habitacionSeleccionada || noches <= 0) return null;
-    return (Number(habitacionSeleccionada.precio_noche) * noches).toFixed(2);
-  }, [habitacionSeleccionada, noches]);
+    return (Number(tarifa) * noches).toFixed(2);
+  }, [habitacionSeleccionada, tarifa, noches]);
 
   const choqueDetectado = useMemo(() => {
     if (!form.habitacion || !form.fecha_entrada || !form.fecha_salida || noches <= 0) return false;
@@ -104,6 +111,7 @@ export default function Reservas({ esAdmin }) {
     const datos = {
       habitacion: Number(form.habitacion),
       huesped: Number(form.huesped),
+      personas: Number(form.personas),
       fecha_entrada: form.fecha_entrada,
       fecha_salida: form.fecha_salida,
       estado: form.estado,
@@ -127,6 +135,7 @@ export default function Reservas({ esAdmin }) {
     setForm({
       habitacion: r.habitacion,
       huesped: r.huesped,
+      personas: r.personas,
       fecha_entrada: r.fecha_entrada,
       fecha_salida: r.fecha_salida,
       estado: r.estado || "pendiente",
@@ -215,6 +224,19 @@ export default function Reservas({ esAdmin }) {
         </label>
 
         <label>
+          Personas
+          <input
+            name="personas"
+            type="number"
+            min="1"
+            max={habitacionSeleccionada?.capacidad}
+            value={form.personas}
+            onChange={cambiar}
+            required
+          />
+        </label>
+
+        <label>
           Entrada
           <input
             name="fecha_entrada"
@@ -260,7 +282,7 @@ export default function Reservas({ esAdmin }) {
       {habitacionSeleccionada && noches > 0 && (
         <p className="aviso">
           Estancia: <strong>{noches} {noches === 1 ? "noche" : "noches"}</strong> · Tarifa: S/{" "}
-          {habitacionSeleccionada.precio_noche} · Total estimado: <strong>S/ {totalEstimado}</strong>
+          {tarifa} · Total estimado: <strong>S/ {totalEstimado}</strong>
         </p>
       )}
 
@@ -285,6 +307,7 @@ export default function Reservas({ esAdmin }) {
                 <th>#</th>
                 <th>Habitación</th>
                 <th>Huésped</th>
+                <th>Personas</th>
                 <th>Entrada</th>
                 <th>Salida</th>
                 <th>Noches</th>
@@ -312,6 +335,7 @@ export default function Reservas({ esAdmin }) {
                     <td>{r.id}</td>
                     <td>{nombreHabitacion(r.habitacion)}</td>
                     <td>{nombreHuesped(r.huesped)}</td>
+                    <td>{r.personas}</td>
                     <td>{r.fecha_entrada}</td>
                     <td>{r.fecha_salida}</td>
                     <td>{n}</td>

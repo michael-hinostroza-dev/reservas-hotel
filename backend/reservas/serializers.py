@@ -44,8 +44,8 @@ class ReservaSerializer(serializers.ModelSerializer):
 
     def get_total_estimado(self, obj):
         noches = self.get_noches(obj)
-        if obj.habitacion and noches > 0:
-            return obj.habitacion.precio_noche * Decimal(noches)
+        if obj.precio_noche is not None and noches > 0:
+            return obj.precio_noche * Decimal(noches)
         return Decimal("0.00")
 
     def validate(self, datos):
@@ -87,6 +87,16 @@ class ReservaSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "La habitación no está disponible para nuevas reservas."
             )
+
+        personas = datos.get("personas", getattr(self.instance, "personas", 1))
+        if cambia_habitacion or "personas" in datos:
+            if not 1 <= personas <= habitacion.capacidad:
+                raise serializers.ValidationError(
+                    {"personas": f"Esta habitación admite de 1 a {habitacion.capacidad}."}
+                )
+        # Si cambia de habitación, se toma la tarifa de la nueva
+        if cambia_habitacion:
+            datos["precio_noche"] = habitacion.precio_noche
 
         if estado != "cancelada":
             # Bloquea la habitación hasta que termine de guardar: si llega otra

@@ -57,6 +57,11 @@ class Reserva(models.Model):
     fecha_salida = models.DateField()
     estado = models.CharField(max_length=12, choices=ESTADOS, default="pendiente")
     creada_en = models.DateTimeField(auto_now_add=True)
+    personas = models.PositiveIntegerField(default=1)
+    # Precio por noche al momento de reservar: no cambia si sube la tarifa
+    precio_noche = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True, editable=False
+    )
     # Se llenan al hacer check-in y check-out
     hora_checkin = models.DateTimeField(null=True, blank=True)
     hora_checkout = models.DateTimeField(null=True, blank=True)
@@ -65,6 +70,11 @@ class Reserva(models.Model):
     class Meta:
         verbose_name = "Reserva"
         verbose_name_plural = "Reservas"
+
+    def save(self, *args, **kwargs):
+        if self.precio_noche is None:
+            self.precio_noche = self.habitacion.precio_noche
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Reserva {self.id}: {self.huesped} - {self.habitacion}"
